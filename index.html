@@ -1,0 +1,1608 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NeoBank ATM — Premium Banking Simulator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&family=Cabinet+Grotesk:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+/* ============================================================
+   CSS CUSTOM PROPERTIES
+   ============================================================ */
+:root {
+  --bg-deep:     #03050f;
+  --bg-mid:      #080d1e;
+  --bg-card:     rgba(255,255,255,0.04);
+  --bg-card-hov: rgba(255,255,255,0.08);
+  --border:      rgba(255,255,255,0.08);
+  --border-glow: rgba(0,212,255,0.35);
+
+  --cyan:   #00d4ff;
+  --lime:   #aaff00;
+  --violet: #7b5ef8;
+  --pink:   #ff3dcc;
+  --gold:   #ffd700;
+  --red:    #ff4757;
+  --green:  #2ecc71;
+
+  --text-primary:   #f0f4ff;
+  --text-secondary: rgba(240,244,255,0.55);
+  --text-muted:     rgba(240,244,255,0.3);
+
+  --font-display: 'Syne', sans-serif;
+  --font-body:    'Cabinet Grotesk', sans-serif;
+  --font-mono:    'DM Mono', monospace;
+
+  --radius-sm:  8px;
+  --radius-md:  16px;
+  --radius-lg:  24px;
+  --radius-xl:  32px;
+
+  --shadow-card: 0 24px 48px rgba(0,0,0,0.5), 0 0 0 1px rgba(255,255,255,0.06);
+  --shadow-glow: 0 0 40px rgba(0,212,255,0.15);
+  --transition: all 0.35s cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+/* ============================================================
+   RESET & BASE
+   ============================================================ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: var(--font-body);
+  background: var(--bg-deep);
+  color: var(--text-primary);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* ============================================================
+   ANIMATED BACKGROUND
+   ============================================================ */
+.bg-canvas {
+  position: fixed; inset: 0; z-index: 0;
+  background:
+    radial-gradient(ellipse 80% 60% at 20% 10%, rgba(123,94,248,0.12) 0%, transparent 60%),
+    radial-gradient(ellipse 60% 50% at 80% 90%, rgba(0,212,255,0.1) 0%, transparent 60%),
+    radial-gradient(ellipse 50% 40% at 50% 50%, rgba(255,61,204,0.06) 0%, transparent 70%),
+    linear-gradient(135deg, #03050f 0%, #080d1e 50%, #03050f 100%);
+}
+
+.bg-grid {
+  position: fixed; inset: 0; z-index: 0;
+  background-image:
+    linear-gradient(rgba(0,212,255,0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0,212,255,0.04) 1px, transparent 1px);
+  background-size: 60px 60px;
+  mask-image: radial-gradient(ellipse 80% 80% at 50% 50%, black 0%, transparent 100%);
+}
+
+.bg-orb {
+  position: fixed; border-radius: 50%; filter: blur(80px); z-index: 0; pointer-events: none;
+  animation: orbFloat 12s ease-in-out infinite;
+}
+.orb-1 { width: 400px; height: 400px; background: rgba(123,94,248,0.15); top: -100px; left: -100px; animation-delay: 0s; }
+.orb-2 { width: 300px; height: 300px; background: rgba(0,212,255,0.12); bottom: -80px; right: -80px; animation-delay: -4s; }
+.orb-3 { width: 200px; height: 200px; background: rgba(255,61,204,0.1); top: 50%; left: 60%; animation-delay: -8s; }
+
+@keyframes orbFloat {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  33%       { transform: translate(30px, -20px) scale(1.05); }
+  66%       { transform: translate(-20px, 15px) scale(0.95); }
+}
+
+/* ============================================================
+   LAYOUT WRAPPER
+   ============================================================ */
+.app-wrapper {
+  position: relative; z-index: 1;
+  max-width: 1400px; margin: 0 auto;
+  padding: 0 24px;
+}
+
+/* ============================================================
+   HEADER / NAV
+   ============================================================ */
+header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 24px 0 16px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 40px;
+  animation: slideDown 0.6s ease both;
+}
+
+.logo {
+  display: flex; align-items: center; gap: 12px;
+}
+
+.logo-icon {
+  width: 42px; height: 42px;
+  background: linear-gradient(135deg, var(--cyan), var(--violet));
+  border-radius: 12px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 20px;
+  box-shadow: 0 0 24px rgba(0,212,255,0.3);
+}
+
+.logo-text {
+  font-family: var(--font-display);
+  font-size: 22px; font-weight: 800;
+  letter-spacing: -0.5px;
+}
+.logo-text span { color: var(--cyan); }
+
+.nav-badge {
+  display: flex; align-items: center; gap: 8px;
+  padding: 8px 16px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 100px;
+  font-family: var(--font-mono);
+  font-size: 12px; color: var(--text-secondary);
+}
+
+.status-dot {
+  width: 8px; height: 8px; border-radius: 50%;
+  background: var(--green);
+  box-shadow: 0 0 8px var(--green);
+  animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0.4; }
+}
+
+@keyframes slideDown {
+  from { transform: translateY(-20px); opacity: 0; }
+  to   { transform: translateY(0); opacity: 1; }
+}
+
+/* ============================================================
+   HERO CARD (ATM Card)
+   ============================================================ */
+.hero-section {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 32px;
+  margin-bottom: 40px;
+  animation: fadeUp 0.7s 0.1s ease both;
+}
+
+@keyframes fadeUp {
+  from { transform: translateY(30px); opacity: 0; }
+  to   { transform: translateY(0); opacity: 1; }
+}
+
+/* Floating ATM Card */
+.card-stage {
+  display: flex; align-items: center; justify-content: center;
+  perspective: 1000px;
+}
+
+.atm-card {
+  width: 340px; height: 210px;
+  border-radius: var(--radius-lg);
+  background: linear-gradient(135deg, #1a0533 0%, #0d1f3c 50%, #0a2440 100%);
+  border: 1px solid rgba(255,255,255,0.15);
+  padding: 28px;
+  position: relative;
+  transform-style: preserve-3d;
+  transition: transform 0.1s ease;
+  box-shadow:
+    0 40px 80px rgba(0,0,0,0.6),
+    0 0 0 1px rgba(255,255,255,0.08),
+    inset 0 1px 0 rgba(255,255,255,0.12);
+  animation: cardFloat 6s ease-in-out infinite;
+  cursor: none;
+  overflow: hidden;
+}
+
+.atm-card::before {
+  content: '';
+  position: absolute; inset: 0;
+  background: linear-gradient(135deg, rgba(0,212,255,0.08) 0%, transparent 50%, rgba(123,94,248,0.08) 100%);
+  border-radius: inherit;
+}
+
+.atm-card::after {
+  content: '';
+  position: absolute;
+  width: 300px; height: 300px;
+  background: radial-gradient(circle, rgba(255,255,255,0.06) 0%, transparent 70%);
+  border-radius: 50%;
+  top: -100px; right: -80px;
+}
+
+@keyframes cardFloat {
+  0%, 100% { transform: rotateX(2deg) rotateY(-3deg) translateY(0px); }
+  33%       { transform: rotateX(-1deg) rotateY(3deg) translateY(-10px); }
+  66%       { transform: rotateX(3deg) rotateY(0deg) translateY(-5px); }
+}
+
+.card-chip {
+  width: 44px; height: 34px;
+  background: linear-gradient(135deg, var(--gold), #b8860b);
+  border-radius: 6px;
+  margin-bottom: 20px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+  position: relative;
+  overflow: hidden;
+}
+.card-chip::before {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  border: 1px solid rgba(0,0,0,0.3);
+  border-radius: 4px;
+}
+
+.card-number {
+  font-family: var(--font-mono);
+  font-size: 15px;
+  letter-spacing: 3px;
+  color: rgba(255,255,255,0.85);
+  margin-bottom: 16px;
+}
+
+.card-footer {
+  display: flex; justify-content: space-between; align-items: flex-end;
+}
+
+.card-holder { font-size: 12px; text-transform: uppercase; letter-spacing: 2px; color: rgba(255,255,255,0.6); }
+.card-name   { font-family: var(--font-display); font-size: 16px; font-weight: 700; }
+.card-expiry-label { font-size: 9px; text-transform: uppercase; letter-spacing: 1px; color: rgba(255,255,255,0.4); }
+.card-expiry { font-family: var(--font-mono); font-size: 14px; }
+
+.card-logo {
+  position: absolute; top: 24px; right: 24px;
+  display: flex;
+}
+.card-logo-circle {
+  width: 28px; height: 28px; border-radius: 50%;
+}
+.card-logo-circle:first-child { background: rgba(255,60,0,0.7); }
+.card-logo-circle:last-child  { background: rgba(255,180,0,0.7); margin-left: -12px; }
+
+/* ============================================================
+   BALANCE PANEL
+   ============================================================ */
+.balance-panel {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  padding: 36px;
+  backdrop-filter: blur(20px);
+  box-shadow: var(--shadow-card);
+  display: flex; flex-direction: column; justify-content: space-between;
+  position: relative; overflow: hidden;
+}
+
+.balance-panel::before {
+  content: '';
+  position: absolute; inset: 0;
+  background: linear-gradient(135deg, rgba(0,212,255,0.05) 0%, transparent 60%);
+  pointer-events: none;
+}
+
+.balance-label {
+  font-family: var(--font-mono);
+  font-size: 11px; letter-spacing: 3px; text-transform: uppercase;
+  color: var(--text-muted);
+  margin-bottom: 8px;
+}
+
+.balance-amount {
+  font-family: var(--font-display);
+  font-size: clamp(36px, 5vw, 56px);
+  font-weight: 800;
+  letter-spacing: -2px;
+  line-height: 1;
+  background: linear-gradient(90deg, var(--text-primary), var(--cyan));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  transition: var(--transition);
+}
+
+.balance-currency {
+  font-size: 0.4em;
+  vertical-align: super;
+  -webkit-text-fill-color: var(--cyan);
+}
+
+.balance-stats {
+  display: flex; gap: 24px; margin-top: 24px;
+}
+
+.stat-item { flex: 1; }
+.stat-label { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 4px; }
+.stat-value { font-family: var(--font-mono); font-size: 16px; font-weight: 500; }
+.stat-value.up   { color: var(--green); }
+.stat-value.down { color: var(--red); }
+
+.balance-divider {
+  width: 100%; height: 1px;
+  background: linear-gradient(90deg, transparent, var(--border), transparent);
+  margin: 20px 0;
+}
+
+.account-meta {
+  display: flex; justify-content: space-between; align-items: center;
+}
+.account-id {
+  font-family: var(--font-mono);
+  font-size: 12px; color: var(--text-muted);
+}
+.account-type {
+  padding: 4px 12px;
+  background: linear-gradient(135deg, rgba(0,212,255,0.15), rgba(123,94,248,0.15));
+  border: 1px solid rgba(0,212,255,0.25);
+  border-radius: 100px;
+  font-size: 11px; font-family: var(--font-mono);
+  color: var(--cyan);
+}
+
+/* ============================================================
+   OPERATION PANEL
+   ============================================================ */
+.operations-section {
+  display: grid;
+  grid-template-columns: 1fr 1.4fr;
+  gap: 32px;
+  margin-bottom: 40px;
+  animation: fadeUp 0.7s 0.2s ease both;
+}
+
+/* Quick Action Buttons */
+.quick-actions {
+  display: flex; flex-direction: column; gap: 12px;
+}
+
+.section-label {
+  font-family: var(--font-mono);
+  font-size: 11px; letter-spacing: 3px; text-transform: uppercase;
+  color: var(--text-muted);
+  margin-bottom: 4px;
+}
+
+.action-btn {
+  display: flex; align-items: center; gap: 16px;
+  padding: 18px 22px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition: var(--transition);
+  text-align: left;
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  position: relative; overflow: hidden;
+}
+
+.action-btn::before {
+  content: ''; position: absolute; inset: 0;
+  background: linear-gradient(135deg, transparent, rgba(255,255,255,0.03));
+  opacity: 0; transition: opacity 0.3s;
+}
+
+.action-btn:hover {
+  border-color: var(--border-glow);
+  box-shadow: 0 0 24px rgba(0,212,255,0.1), var(--shadow-card);
+  transform: translateX(4px);
+}
+.action-btn:hover::before { opacity: 1; }
+
+.action-btn.active {
+  border-color: var(--cyan);
+  background: rgba(0,212,255,0.08);
+  box-shadow: 0 0 24px rgba(0,212,255,0.15);
+}
+
+.action-icon {
+  width: 44px; height: 44px;
+  border-radius: var(--radius-sm);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 20px;
+  flex-shrink: 0;
+}
+.icon-balance  { background: linear-gradient(135deg, rgba(0,212,255,0.2), rgba(0,212,255,0.05)); }
+.icon-deposit  { background: linear-gradient(135deg, rgba(46,204,113,0.2), rgba(46,204,113,0.05)); }
+.icon-withdraw { background: linear-gradient(135deg, rgba(255,71,87,0.2), rgba(255,71,87,0.05)); }
+.icon-history  { background: linear-gradient(135deg, rgba(123,94,248,0.2), rgba(123,94,248,0.05)); }
+
+.action-text { flex: 1; }
+.action-title { font-size: 15px; font-weight: 700; margin-bottom: 2px; }
+.action-desc  { font-size: 12px; color: var(--text-muted); }
+.action-arrow { color: var(--text-muted); transition: var(--transition); font-size: 14px; }
+.action-btn:hover .action-arrow { color: var(--cyan); transform: translateX(4px); }
+
+/* Transaction Panel */
+.transaction-panel {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  backdrop-filter: blur(20px);
+  box-shadow: var(--shadow-card);
+  overflow: hidden;
+}
+
+.panel-header {
+  padding: 24px 28px;
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between;
+}
+.panel-title {
+  font-family: var(--font-display);
+  font-size: 18px; font-weight: 700;
+}
+.panel-badge {
+  font-family: var(--font-mono);
+  font-size: 11px; padding: 4px 10px;
+  background: rgba(0,212,255,0.1);
+  border: 1px solid rgba(0,212,255,0.2);
+  border-radius: 100px; color: var(--cyan);
+}
+
+.panel-body { padding: 28px; }
+
+/* Views */
+.view { display: none; animation: viewIn 0.4s ease both; }
+.view.active { display: block; }
+
+@keyframes viewIn {
+  from { transform: translateY(12px); opacity: 0; }
+  to   { transform: translateY(0); opacity: 1; }
+}
+
+/* Balance View */
+.balance-view-content { text-align: center; padding: 20px 0; }
+.big-balance {
+  font-family: var(--font-display);
+  font-size: 64px; font-weight: 800;
+  letter-spacing: -3px;
+  background: linear-gradient(135deg, var(--cyan), var(--violet));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  margin-bottom: 8px;
+  line-height: 1;
+}
+.big-balance-label { font-size: 13px; color: var(--text-muted); font-family: var(--font-mono); letter-spacing: 2px; text-transform: uppercase; }
+.balance-chips {
+  display: flex; gap: 12px; justify-content: center;
+  margin-top: 24px; flex-wrap: wrap;
+}
+.balance-chip {
+  padding: 8px 18px;
+  border-radius: 100px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  border: 1px solid;
+}
+.chip-green { border-color: rgba(46,204,113,0.3); color: var(--green); background: rgba(46,204,113,0.08); }
+.chip-cyan  { border-color: rgba(0,212,255,0.3);  color: var(--cyan);  background: rgba(0,212,255,0.08); }
+
+/* Input Form */
+.input-group { margin-bottom: 20px; }
+.input-label {
+  display: block;
+  font-size: 12px; font-family: var(--font-mono);
+  letter-spacing: 1.5px; text-transform: uppercase;
+  color: var(--text-muted); margin-bottom: 10px;
+}
+
+.amount-input-wrap {
+  display: flex; align-items: center;
+  background: rgba(255,255,255,0.03);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 0 16px;
+  transition: var(--transition);
+}
+.amount-input-wrap:focus-within {
+  border-color: var(--cyan);
+  box-shadow: 0 0 0 3px rgba(0,212,255,0.1);
+}
+.currency-symbol {
+  font-family: var(--font-mono);
+  font-size: 22px; color: var(--cyan);
+  padding-right: 12px;
+}
+.amount-input {
+  flex: 1;
+  background: transparent; border: none; outline: none;
+  font-family: var(--font-display);
+  font-size: 28px; font-weight: 700;
+  color: var(--text-primary);
+  padding: 16px 0;
+  width: 100%;
+}
+.amount-input::placeholder { color: var(--text-muted); }
+
+.quick-amounts {
+  display: flex; gap: 8px; flex-wrap: wrap;
+  margin-top: 12px;
+}
+.quick-amt {
+  padding: 6px 14px;
+  background: rgba(255,255,255,0.04);
+  border: 1px solid var(--border);
+  border-radius: 100px;
+  font-family: var(--font-mono);
+  font-size: 12px; color: var(--text-secondary);
+  cursor: pointer; transition: var(--transition);
+}
+.quick-amt:hover {
+  border-color: var(--cyan); color: var(--cyan);
+  background: rgba(0,212,255,0.08);
+}
+
+.submit-btn {
+  width: 100%;
+  padding: 16px;
+  border: none; outline: none; cursor: pointer;
+  border-radius: var(--radius-md);
+  font-family: var(--font-display);
+  font-size: 16px; font-weight: 700;
+  letter-spacing: 0.5px;
+  transition: var(--transition);
+  position: relative; overflow: hidden;
+}
+.submit-btn::before {
+  content: '';
+  position: absolute; inset: 0;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.1), transparent);
+  transform: translateX(-100%);
+  transition: transform 0.5s;
+}
+.submit-btn:hover::before { transform: translateX(100%); }
+.submit-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0,0,0,0.3); }
+.submit-btn:active { transform: translateY(0); }
+
+.btn-deposit  { background: linear-gradient(135deg, #1a7a4a, #2ecc71); color: #fff; }
+.btn-withdraw { background: linear-gradient(135deg, #a82b2b, #ff4757); color: #fff; }
+
+/* History View */
+.history-list { display: flex; flex-direction: column; gap: 10px; max-height: 320px; overflow-y: auto; }
+.history-list::-webkit-scrollbar { width: 4px; }
+.history-list::-webkit-scrollbar-track { background: transparent; }
+.history-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+.tx-item {
+  display: flex; align-items: center; gap: 16px;
+  padding: 14px 16px;
+  background: rgba(255,255,255,0.02);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  transition: var(--transition);
+  animation: txSlide 0.4s ease both;
+}
+.tx-item:hover { background: rgba(255,255,255,0.05); }
+
+@keyframes txSlide {
+  from { transform: translateX(-10px); opacity: 0; }
+  to   { transform: translateX(0); opacity: 1; }
+}
+
+.tx-icon {
+  width: 36px; height: 36px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 16px; flex-shrink: 0;
+}
+.tx-icon.dep { background: rgba(46,204,113,0.15); }
+.tx-icon.wit { background: rgba(255,71,87,0.15); }
+
+.tx-info { flex: 1; }
+.tx-title { font-size: 14px; font-weight: 600; margin-bottom: 2px; }
+.tx-time  { font-size: 11px; color: var(--text-muted); font-family: var(--font-mono); }
+
+.tx-amount { font-family: var(--font-mono); font-size: 16px; font-weight: 600; }
+.tx-amount.dep { color: var(--green); }
+.tx-amount.wit { color: var(--red); }
+
+.empty-history {
+  text-align: center; padding: 40px 20px;
+  color: var(--text-muted); font-size: 14px;
+}
+.empty-icon { font-size: 40px; margin-bottom: 12px; opacity: 0.3; }
+
+/* ============================================================
+   NOTIFICATIONS
+   ============================================================ */
+.notification-container {
+  position: fixed; top: 24px; right: 24px;
+  display: flex; flex-direction: column; gap: 10px;
+  z-index: 9999; pointer-events: none;
+  width: 320px;
+}
+
+.notif {
+  display: flex; align-items: flex-start; gap: 14px;
+  padding: 16px 18px;
+  background: rgba(14,20,40,0.95);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  box-shadow: 0 16px 48px rgba(0,0,0,0.5);
+  backdrop-filter: blur(20px);
+  pointer-events: all;
+  animation: notifIn 0.4s cubic-bezier(0.23, 1, 0.32, 1) both;
+}
+
+.notif.removing { animation: notifOut 0.3s ease both; }
+
+@keyframes notifIn {
+  from { transform: translateX(100%); opacity: 0; }
+  to   { transform: translateX(0); opacity: 1; }
+}
+@keyframes notifOut {
+  from { transform: translateX(0); opacity: 1; }
+  to   { transform: translateX(100%); opacity: 0; }
+}
+
+.notif-icon { font-size: 22px; flex-shrink: 0; margin-top: 1px; }
+.notif-content { flex: 1; }
+.notif-title { font-size: 14px; font-weight: 700; margin-bottom: 3px; }
+.notif-msg   { font-size: 12px; color: var(--text-muted); line-height: 1.4; }
+
+.notif.success { border-color: rgba(46,204,113,0.3); }
+.notif.error   { border-color: rgba(255,71,87,0.3); }
+.notif.info    { border-color: rgba(0,212,255,0.3); }
+
+.notif-bar {
+  position: absolute; bottom: 0; left: 0;
+  height: 3px; border-radius: 0 0 var(--radius-md) var(--radius-md);
+  animation: notifTimer 3s linear forwards;
+}
+.notif { position: relative; overflow: hidden; }
+.notif.success .notif-bar { background: var(--green); }
+.notif.error   .notif-bar { background: var(--red); }
+.notif.info    .notif-bar { background: var(--cyan); }
+
+@keyframes notifTimer {
+  from { width: 100%; }
+  to   { width: 0; }
+}
+
+/* ============================================================
+   CODE EXPLAINER PANEL
+   ============================================================ */
+.explainer-section {
+  margin-bottom: 40px;
+  animation: fadeUp 0.7s 0.3s ease both;
+}
+
+.explainer-header {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 24px;
+}
+
+.explainer-title {
+  font-family: var(--font-display);
+  font-size: 28px; font-weight: 800;
+  letter-spacing: -0.5px;
+}
+
+.explainer-title span {
+  background: linear-gradient(90deg, var(--cyan), var(--violet));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.concept-tabs {
+  display: flex; flex-wrap: wrap; gap: 8px;
+  margin-bottom: 24px;
+}
+
+.concept-tab {
+  padding: 8px 18px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 100px;
+  font-family: var(--font-mono); font-size: 12px;
+  color: var(--text-secondary);
+  cursor: pointer; transition: var(--transition);
+}
+.concept-tab:hover, .concept-tab.active {
+  border-color: var(--violet);
+  color: var(--text-primary);
+  background: rgba(123,94,248,0.1);
+}
+
+.explainer-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  backdrop-filter: blur(20px);
+  box-shadow: var(--shadow-card);
+  overflow: hidden;
+}
+
+.explainer-split {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+
+.explainer-left {
+  padding: 36px;
+  border-right: 1px solid var(--border);
+}
+
+.concept-name {
+  font-family: var(--font-display);
+  font-size: 24px; font-weight: 800;
+  margin-bottom: 8px;
+  letter-spacing: -0.5px;
+}
+.concept-tagline {
+  font-size: 13px; color: var(--text-muted);
+  margin-bottom: 24px; line-height: 1.6;
+}
+
+.concept-points {
+  display: flex; flex-direction: column; gap: 12px;
+}
+.concept-point {
+  display: flex; align-items: flex-start; gap: 12px;
+}
+.point-dot {
+  width: 24px; height: 24px; border-radius: 50%;
+  background: linear-gradient(135deg, var(--cyan), var(--violet));
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11px; font-weight: 700; flex-shrink: 0;
+  margin-top: 1px;
+}
+.point-text { font-size: 14px; color: var(--text-secondary); line-height: 1.5; }
+.point-text strong { color: var(--text-primary); }
+
+.explainer-right { padding: 36px; }
+
+.code-block-header {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 16px;
+}
+.code-lang {
+  font-family: var(--font-mono);
+  font-size: 11px; text-transform: uppercase; letter-spacing: 2px;
+  color: var(--cyan);
+}
+.code-dots { display: flex; gap: 6px; }
+.code-dot  { width: 10px; height: 10px; border-radius: 50%; }
+.dot-r { background: #ff5f57; }
+.dot-y { background: #ffbd2e; }
+.dot-g { background: #28c840; }
+
+.code-block {
+  background: #0a0d1a;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 20px;
+  font-family: var(--font-mono);
+  font-size: 13px; line-height: 1.7;
+  overflow-x: auto;
+}
+
+.code-block .kw  { color: #c792ea; }
+.code-block .str { color: #c3e88d; }
+.code-block .num { color: #f78c6c; }
+.code-block .fn  { color: #82aaff; }
+.code-block .cmt { color: #546e7a; font-style: italic; }
+.code-block .var { color: #eeffff; }
+.code-block .op  { color: var(--cyan); }
+.code-block .bool { color: #ff9cac; }
+
+/* Live Explainer (shown during transactions) */
+.live-explainer {
+  margin-top: 24px;
+  padding: 20px;
+  background: rgba(0,212,255,0.05);
+  border: 1px solid rgba(0,212,255,0.15);
+  border-radius: var(--radius-md);
+  display: none;
+}
+.live-explainer.show { display: block; animation: viewIn 0.4s ease both; }
+.live-explainer-title { font-family: var(--font-mono); font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: var(--cyan); margin-bottom: 10px; }
+.live-explainer-body  { font-size: 13px; color: var(--text-secondary); line-height: 1.6; }
+.live-explainer-code  { margin-top: 12px; font-family: var(--font-mono); font-size: 12px; background: rgba(0,0,0,0.3); padding: 12px; border-radius: var(--radius-sm); }
+
+/* ============================================================
+   EDUCATION SECTION (Concepts Grid)
+   ============================================================ */
+.concepts-section {
+  margin-bottom: 40px;
+  animation: fadeUp 0.7s 0.4s ease both;
+}
+
+.concepts-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 16px;
+  margin-top: 24px;
+}
+
+.concept-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 24px;
+  transition: var(--transition);
+  cursor: pointer;
+  position: relative; overflow: hidden;
+}
+.concept-card::before {
+  content: '';
+  position: absolute; inset: 0;
+  background: var(--card-accent, linear-gradient(135deg, rgba(0,212,255,0.05), transparent));
+  opacity: 0; transition: opacity 0.3s;
+  pointer-events: none;
+}
+.concept-card:hover { transform: translateY(-4px); box-shadow: var(--shadow-card); border-color: rgba(255,255,255,0.12); }
+.concept-card:hover::before { opacity: 1; }
+
+.concept-card-icon { font-size: 28px; margin-bottom: 14px; }
+.concept-card-title { font-family: var(--font-display); font-size: 16px; font-weight: 700; margin-bottom: 6px; }
+.concept-card-desc  { font-size: 13px; color: var(--text-muted); line-height: 1.5; }
+
+.concept-tag {
+  display: inline-block;
+  margin-top: 12px; padding: 3px 10px;
+  border-radius: 100px;
+  font-family: var(--font-mono); font-size: 10px;
+  border: 1px solid; text-transform: uppercase; letter-spacing: 1px;
+}
+
+/* ============================================================
+   FOOTER
+   ============================================================ */
+footer {
+  border-top: 1px solid var(--border);
+  padding: 32px 0;
+  text-align: center;
+  animation: fadeUp 0.7s 0.5s ease both;
+}
+.footer-sig {
+  font-family: var(--font-mono);
+  font-size: 13px; color: var(--text-muted);
+  letter-spacing: 1px;
+}
+.footer-sig strong { color: var(--cyan); }
+.footer-sig a { color: var(--cyan); text-decoration: none; }
+.footer-heart { color: var(--pink); animation: heartbeat 1.5s ease-in-out infinite; display: inline-block; }
+@keyframes heartbeat {
+  0%, 100% { transform: scale(1); }
+  25%       { transform: scale(1.2); }
+  50%       { transform: scale(1); }
+}
+
+/* ============================================================
+   UTILITY
+   ============================================================ */
+.shimmer {
+  animation: shimmer 1s linear;
+}
+@keyframes shimmer {
+  0%   { filter: brightness(1); }
+  50%  { filter: brightness(1.4); }
+  100% { filter: brightness(1); }
+}
+
+.glow-text { text-shadow: 0 0 20px currentColor; }
+
+/* ============================================================
+   RESPONSIVE
+   ============================================================ */
+@media (max-width: 1024px) {
+  .hero-section      { grid-template-columns: 1fr; }
+  .operations-section { grid-template-columns: 1fr; }
+  .explainer-split   { grid-template-columns: 1fr; }
+  .explainer-left    { border-right: none; border-bottom: 1px solid var(--border); }
+  .card-stage        { order: -1; height: 240px; }
+}
+
+@media (max-width: 640px) {
+  .app-wrapper { padding: 0 16px; }
+  header { padding: 16px 0; }
+  .atm-card { width: 300px; height: 185px; padding: 22px; }
+  .balance-amount { font-size: 40px; }
+  .concepts-grid { grid-template-columns: 1fr 1fr; }
+  .balance-stats { flex-direction: column; gap: 12px; }
+}
+
+@media (max-width: 400px) {
+  .concepts-grid { grid-template-columns: 1fr; }
+  .atm-card { width: 280px; height: 172px; }
+}
+</style>
+</head>
+<body>
+
+<!-- Background -->
+<div class="bg-canvas"></div>
+<div class="bg-grid"></div>
+<div class="bg-orb orb-1"></div>
+<div class="bg-orb orb-2"></div>
+<div class="bg-orb orb-3"></div>
+
+<!-- Notifications -->
+<div class="notification-container" id="notifContainer"></div>
+
+<div class="app-wrapper">
+
+  <!-- HEADER -->
+  <header>
+    <div class="logo">
+      <div class="logo-icon">💳</div>
+      <div class="logo-text">Neo<span>Bank</span></div>
+    </div>
+    <div class="nav-badge">
+      <div class="status-dot"></div>
+      System Online · Secure Connection
+    </div>
+  </header>
+
+  <!-- HERO SECTION -->
+  <div class="hero-section">
+
+    <!-- ATM Card -->
+    <div class="card-stage">
+      <div class="atm-card" id="atmCard">
+        <div class="card-logo">
+          <div class="card-logo-circle"></div>
+          <div class="card-logo-circle"></div>
+        </div>
+        <div class="card-chip"></div>
+        <div class="card-number">4829 •••• •••• 7731</div>
+        <div class="card-footer">
+          <div>
+            <div class="card-holder">Card Holder</div>
+            <div class="card-name">Rajkumar</div>
+          </div>
+          <div>
+            <div class="card-expiry-label">Expires</div>
+            <div class="card-expiry">08/29</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Balance Panel -->
+    <div class="balance-panel">
+      <div>
+        <div class="balance-label">Total Balance</div>
+        <div class="balance-amount"><span class="balance-currency">₹</span><span id="headerBalance">50,000</span></div>
+        <div class="balance-stats">
+          <div class="stat-item">
+            <div class="stat-label">Total In</div>
+            <div class="stat-value up" id="totalIn">₹0</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-label">Total Out</div>
+            <div class="stat-value down" id="totalOut">₹0</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-label">Transactions</div>
+            <div class="stat-value" id="txCount">0</div>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="balance-divider"></div>
+        <div class="account-meta">
+          <div class="account-id">ACC · NB-2025-7731</div>
+          <div class="account-type">PREMIUM</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- OPERATIONS SECTION -->
+  <div class="operations-section">
+
+    <!-- Quick Actions -->
+    <div>
+      <div class="section-label">Quick Actions</div>
+      <div class="quick-actions" style="margin-top:12px;">
+        <button class="action-btn active" onclick="switchView('balance', this)">
+          <div class="action-icon icon-balance">💰</div>
+          <div class="action-text">
+            <div class="action-title">Check Balance</div>
+            <div class="action-desc">View current funds</div>
+          </div>
+          <span class="action-arrow">›</span>
+        </button>
+        <button class="action-btn" onclick="switchView('deposit', this)">
+          <div class="action-icon icon-deposit">⬆️</div>
+          <div class="action-text">
+            <div class="action-title">Deposit Money</div>
+            <div class="action-desc">Add funds to account</div>
+          </div>
+          <span class="action-arrow">›</span>
+        </button>
+        <button class="action-btn" onclick="switchView('withdraw', this)">
+          <div class="action-icon icon-withdraw">⬇️</div>
+          <div class="action-text">
+            <div class="action-title">Withdraw Money</div>
+            <div class="action-desc">Take out funds</div>
+          </div>
+          <span class="action-arrow">›</span>
+        </button>
+        <button class="action-btn" onclick="switchView('history', this)">
+          <div class="action-icon icon-history">📊</div>
+          <div class="action-text">
+            <div class="action-title">Transaction History</div>
+            <div class="action-desc">View all activity</div>
+          </div>
+          <span class="action-arrow">›</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Main Panel -->
+    <div class="transaction-panel">
+      <div class="panel-header">
+        <div class="panel-title" id="panelTitle">Account Overview</div>
+        <div class="panel-badge" id="panelBadge">LIVE</div>
+      </div>
+      <div class="panel-body">
+
+        <!-- Balance View -->
+        <div class="view active" id="view-balance">
+          <div class="balance-view-content">
+            <div class="big-balance">₹<span id="bigBalance">50,000</span></div>
+            <div class="big-balance-label">Available Balance</div>
+            <div class="balance-chips">
+              <div class="balance-chip chip-green">✓ Account Active</div>
+              <div class="balance-chip chip-cyan">🔒 Secured</div>
+            </div>
+          </div>
+          <div class="live-explainer" id="balanceExplainer">
+            <div class="live-explainer-title">🧠 What's happening in code?</div>
+            <div class="live-explainer-body" id="balanceExplainerText"></div>
+            <div class="live-explainer-code" id="balanceExplainerCode"></div>
+          </div>
+        </div>
+
+        <!-- Deposit View -->
+        <div class="view" id="view-deposit">
+          <div class="input-group">
+            <label class="input-label">Enter Deposit Amount</label>
+            <div class="amount-input-wrap">
+              <span class="currency-symbol">₹</span>
+              <input type="number" class="amount-input" id="depositInput" placeholder="0" min="1" max="1000000">
+            </div>
+            <div class="quick-amounts">
+              <div class="quick-amt" onclick="setAmount('deposit', 500)">₹500</div>
+              <div class="quick-amt" onclick="setAmount('deposit', 1000)">₹1,000</div>
+              <div class="quick-amt" onclick="setAmount('deposit', 5000)">₹5,000</div>
+              <div class="quick-amt" onclick="setAmount('deposit', 10000)">₹10,000</div>
+              <div class="quick-amt" onclick="setAmount('deposit', 50000)">₹50,000</div>
+            </div>
+          </div>
+          <button class="submit-btn btn-deposit" onclick="doDeposit()">⬆ Deposit Funds</button>
+          <div class="live-explainer" id="depositExplainer">
+            <div class="live-explainer-title">🧠 Operation in Progress</div>
+            <div class="live-explainer-body" id="depositExplainerText"></div>
+            <div class="live-explainer-code" id="depositExplainerCode"></div>
+          </div>
+        </div>
+
+        <!-- Withdraw View -->
+        <div class="view" id="view-withdraw">
+          <div class="input-group">
+            <label class="input-label">Enter Withdrawal Amount</label>
+            <div class="amount-input-wrap">
+              <span class="currency-symbol">₹</span>
+              <input type="number" class="amount-input" id="withdrawInput" placeholder="0" min="1">
+            </div>
+            <div class="quick-amounts">
+              <div class="quick-amt" onclick="setAmount('withdraw', 200)">₹200</div>
+              <div class="quick-amt" onclick="setAmount('withdraw', 500)">₹500</div>
+              <div class="quick-amt" onclick="setAmount('withdraw', 1000)">₹1,000</div>
+              <div class="quick-amt" onclick="setAmount('withdraw', 2000)">₹2,000</div>
+              <div class="quick-amt" onclick="setAmount('withdraw', 5000)">₹5,000</div>
+            </div>
+          </div>
+          <button class="submit-btn btn-withdraw" onclick="doWithdraw()">⬇ Withdraw Funds</button>
+          <div class="live-explainer" id="withdrawExplainer">
+            <div class="live-explainer-title">🧠 Operation in Progress</div>
+            <div class="live-explainer-body" id="withdrawExplainerText"></div>
+            <div class="live-explainer-code" id="withdrawExplainerCode"></div>
+          </div>
+        </div>
+
+        <!-- History View -->
+        <div class="view" id="view-history">
+          <div class="history-list" id="historyList">
+            <div class="empty-history">
+              <div class="empty-icon">📭</div>
+              No transactions yet. Make a deposit or withdrawal to get started.
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- EXPLAINER SECTION -->
+  <div class="explainer-section">
+    <div class="explainer-header">
+      <div class="explainer-title">Code <span>Explained</span></div>
+    </div>
+    <div class="concept-tabs" id="conceptTabs"></div>
+    <div class="explainer-card">
+      <div class="explainer-split">
+        <div class="explainer-left" id="explainerLeft"></div>
+        <div class="explainer-right" id="explainerRight"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MINI CONCEPT CARDS -->
+  <div class="concepts-section">
+    <div class="section-label">Programming Fundamentals</div>
+    <div class="concepts-grid" id="conceptsGrid"></div>
+  </div>
+
+  <!-- FOOTER -->
+  <footer>
+    <div class="footer-sig">
+      Designed &amp; Developed with <span class="footer-heart">♥</span> by <strong>Rajkumar</strong> ·
+      NeoBank ATM Simulator © 2025 · <em>Portfolio Grade Fintech UI</em>
+    </div>
+  </footer>
+
+</div><!-- end app-wrapper -->
+
+<script>
+/* ============================================================
+   STATE
+   ============================================================ */
+let balance = 50000;
+let totalDeposited = 0;
+let totalWithdrawn = 0;
+let transactions = [];
+
+/* ============================================================
+   FORMATTING
+   ============================================================ */
+const fmt = n => n.toLocaleString('en-IN');
+
+/* ============================================================
+   ANIMATED NUMBER COUNTER
+   ============================================================ */
+function animateNumber(el, from, to, duration = 700) {
+  const start = performance.now();
+  const diff  = to - from;
+  const step  = ts => {
+    const elapsed = ts - start;
+    const progress = Math.min(elapsed / duration, 1);
+    // ease out quart
+    const ease = 1 - Math.pow(1 - progress, 4);
+    const current = Math.round(from + diff * ease);
+    el.textContent = fmt(current);
+    if (progress < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+
+/* ============================================================
+   UPDATE BALANCE UI
+   ============================================================ */
+function updateBalanceUI(oldBalance) {
+  const headerEl = document.getElementById('headerBalance');
+  const bigEl    = document.getElementById('bigBalance');
+  const tinEl    = document.getElementById('totalIn');
+  const toutEl   = document.getElementById('totalOut');
+  const txcEl    = document.getElementById('txCount');
+
+  animateNumber(headerEl, oldBalance, balance);
+  animateNumber(bigEl,    oldBalance, balance);
+  tinEl.textContent  = '₹' + fmt(totalDeposited);
+  toutEl.textContent = '₹' + fmt(totalWithdrawn);
+  txcEl.textContent  = transactions.length;
+
+  // Shimmer the balance
+  headerEl.parentElement.classList.add('shimmer');
+  setTimeout(() => headerEl.parentElement.classList.remove('shimmer'), 1000);
+}
+
+/* ============================================================
+   VIEW SWITCHING
+   ============================================================ */
+function switchView(name, btn) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.querySelectorAll('.action-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('view-' + name).classList.add('active');
+  if (btn) btn.classList.add('active');
+
+  const titles = {
+    balance:  ['Account Overview', 'LIVE'],
+    deposit:  ['Deposit Funds', 'READY'],
+    withdraw: ['Withdraw Funds', 'READY'],
+    history:  ['Transaction History', transactions.length + ' TX'],
+  };
+  document.getElementById('panelTitle').textContent = titles[name][0];
+  document.getElementById('panelBadge').textContent = titles[name][1];
+
+  // Show balance explainer
+  if (name === 'balance') {
+    const ex  = document.getElementById('balanceExplainer');
+    const txt = document.getElementById('balanceExplainerText');
+    const cod = document.getElementById('balanceExplainerCode');
+    ex.classList.add('show');
+    txt.innerHTML = `The ATM reads the <strong>variable</strong> <code>balance</code> and displays it. No arithmetic is performed — this is a simple <strong>data retrieval</strong> (I/O) operation.`;
+    cod.innerHTML = `<span style="color:#c792ea">let</span> balance = <span style="color:#f78c6c">${balance}</span>;\n<span style="color:#546e7a">// Display (Output)</span>\n<span style="color:#82aaff">console</span>.log(<span style="color:#c3e88d">"Balance: ₹"</span> + balance);`;
+  }
+}
+
+/* ============================================================
+   QUICK AMOUNT
+   ============================================================ */
+function setAmount(type, val) {
+  document.getElementById(type + 'Input').value = val;
+}
+
+/* ============================================================
+   DEPOSIT
+   ============================================================ */
+function doDeposit() {
+  const raw = parseFloat(document.getElementById('depositInput').value);
+
+  // Validation
+  if (!raw || raw <= 0) {
+    showNotif('error', '⚠️ Invalid Amount', 'Please enter a positive deposit amount.');
+    return;
+  }
+  if (raw > 1000000) {
+    showNotif('error', '🚫 Limit Exceeded', 'Maximum single deposit is ₹10,00,000.');
+    return;
+  }
+
+  const old = balance;
+  balance += raw;
+  totalDeposited += raw;
+
+  const tx = {
+    type: 'deposit', amount: raw,
+    balanceAfter: balance,
+    time: new Date().toLocaleTimeString('en-IN', {hour:'2-digit', minute:'2-digit'}),
+    date: new Date().toLocaleDateString('en-IN'),
+    id: 'TXN' + Date.now()
+  };
+  transactions.unshift(tx);
+  renderHistory();
+  updateBalanceUI(old);
+
+  // Show explainer
+  const ex  = document.getElementById('depositExplainer');
+  const txt = document.getElementById('depositExplainerText');
+  const cod = document.getElementById('depositExplainerCode');
+  ex.classList.add('show');
+  txt.innerHTML = `<strong>Arithmetic Operator (+)</strong> is used. We check <strong>if amount &gt; 0</strong> (Comparison Operator), then add deposit to balance using <code>balance += amount</code>.`;
+  cod.innerHTML = `<span style="color:#546e7a">// Comparison Operator: validate input</span>\n<span style="color:#c792ea">if</span> (amount <span style="color:#00d4ff">></span> <span style="color:#f78c6c">0</span>) {\n  <span style="color:#546e7a">// Arithmetic Operator (+)</span>\n  balance <span style="color:#00d4ff">+=</span> amount;  <span style="color:#546e7a">// ${old} + ${raw} = ${balance}</span>\n}`;
+
+  document.getElementById('depositInput').value = '';
+  showNotif('success', '✅ Deposit Successful', `₹${fmt(raw)} added. New balance: ₹${fmt(balance)}`);
+
+  // Pulse card
+  document.getElementById('atmCard').style.boxShadow = '0 40px 80px rgba(0,0,0,0.6), 0 0 60px rgba(46,204,113,0.3)';
+  setTimeout(() => document.getElementById('atmCard').style.boxShadow = '', 800);
+}
+
+/* ============================================================
+   WITHDRAW
+   ============================================================ */
+function doWithdraw() {
+  const raw = parseFloat(document.getElementById('withdrawInput').value);
+
+  if (!raw || raw <= 0) {
+    showNotif('error', '⚠️ Invalid Amount', 'Please enter a valid withdrawal amount.');
+    return;
+  }
+  if (raw > balance) {
+    // Insufficient funds — full explainer
+    const ex  = document.getElementById('withdrawExplainer');
+    const txt = document.getElementById('withdrawExplainerText');
+    const cod = document.getElementById('withdrawExplainerCode');
+    ex.classList.add('show');
+    txt.innerHTML = `<strong>Conditional Statement (if/else)</strong> catches this! We compare <code>amount &gt; balance</code>. Since <strong>${fmt(raw)} &gt; ${fmt(balance)}</strong> is <em>true</em>, withdrawal is blocked.`;
+    cod.innerHTML = `<span style="color:#c792ea">if</span> (amount <span style="color:#00d4ff">></span> balance) {\n  <span style="color:#546e7a">// ${fmt(raw)} > ${fmt(balance)} → true</span>\n  <span style="color:#82aaff">alert</span>(<span style="color:#c3e88d">"Insufficient funds!"</span>);\n} <span style="color:#c792ea">else</span> {\n  balance <span style="color:#00d4ff">-=</span> amount; <span style="color:#546e7a">// not reached</span>\n}`;
+
+    showNotif('error', '❌ Insufficient Funds', `Balance ₹${fmt(balance)} < Requested ₹${fmt(raw)}`);
+    document.getElementById('atmCard').style.boxShadow = '0 40px 80px rgba(0,0,0,0.6), 0 0 60px rgba(255,71,87,0.3)';
+    setTimeout(() => document.getElementById('atmCard').style.boxShadow = '', 800);
+    return;
+  }
+
+  const old = balance;
+  balance -= raw;
+  totalWithdrawn += raw;
+
+  const tx = {
+    type: 'withdraw', amount: raw,
+    balanceAfter: balance,
+    time: new Date().toLocaleTimeString('en-IN', {hour:'2-digit', minute:'2-digit'}),
+    date: new Date().toLocaleDateString('en-IN'),
+    id: 'TXN' + Date.now()
+  };
+  transactions.unshift(tx);
+  renderHistory();
+  updateBalanceUI(old);
+
+  const ex  = document.getElementById('withdrawExplainer');
+  const txt = document.getElementById('withdrawExplainerText');
+  const cod = document.getElementById('withdrawExplainerCode');
+  ex.classList.add('show');
+  txt.innerHTML = `<strong>Arithmetic Operator (−)</strong> is applied after the <strong>if condition passes</strong>. <code>balance -= amount</code> subtracts the withdrawn sum.`;
+  cod.innerHTML = `<span style="color:#c792ea">if</span> (amount <span style="color:#00d4ff"><=</span> balance) {  <span style="color:#546e7a">// ${fmt(raw)} ≤ ${fmt(old)} → true</span>\n  balance <span style="color:#00d4ff">-=</span> amount;  <span style="color:#546e7a">// ${fmt(old)} − ${fmt(raw)} = ${fmt(balance)}</span>\n}`;
+
+  document.getElementById('withdrawInput').value = '';
+  showNotif('success', '✅ Withdrawal Done', `₹${fmt(raw)} withdrawn. Remaining: ₹${fmt(balance)}`);
+
+  document.getElementById('atmCard').style.boxShadow = '0 40px 80px rgba(0,0,0,0.6), 0 0 60px rgba(0,212,255,0.3)';
+  setTimeout(() => document.getElementById('atmCard').style.boxShadow = '', 800);
+}
+
+/* ============================================================
+   RENDER HISTORY
+   ============================================================ */
+function renderHistory() {
+  const list = document.getElementById('historyList');
+  if (transactions.length === 0) {
+    list.innerHTML = '<div class="empty-history"><div class="empty-icon">📭</div>No transactions yet.</div>';
+    return;
+  }
+  list.innerHTML = transactions.map((tx, i) => `
+    <div class="tx-item" style="animation-delay:${i * 0.05}s">
+      <div class="tx-icon ${tx.type === 'deposit' ? 'dep' : 'wit'}">
+        ${tx.type === 'deposit' ? '⬆️' : '⬇️'}
+      </div>
+      <div class="tx-info">
+        <div class="tx-title">${tx.type === 'deposit' ? 'Deposit' : 'Withdrawal'}</div>
+        <div class="tx-time">${tx.date} · ${tx.time} · ${tx.id}</div>
+      </div>
+      <div class="tx-amount ${tx.type === 'deposit' ? 'dep' : 'wit'}">
+        ${tx.type === 'deposit' ? '+' : '-'}₹${fmt(tx.amount)}
+      </div>
+    </div>
+  `).join('');
+}
+
+/* ============================================================
+   NOTIFICATIONS
+   ============================================================ */
+function showNotif(type, title, msg) {
+  const container = document.getElementById('notifContainer');
+  const icons = { success: '✅', error: '❌', info: 'ℹ️' };
+  const el = document.createElement('div');
+  el.className = `notif ${type}`;
+  el.innerHTML = `
+    <div class="notif-icon">${icons[type]}</div>
+    <div class="notif-content">
+      <div class="notif-title">${title}</div>
+      <div class="notif-msg">${msg}</div>
+    </div>
+    <div class="notif-bar"></div>
+  `;
+  container.appendChild(el);
+  setTimeout(() => {
+    el.classList.add('removing');
+    setTimeout(() => el.remove(), 300);
+  }, 3200);
+}
+
+/* ============================================================
+   EXPLAINER DATA
+   ============================================================ */
+const concepts = [
+  {
+    id: 'variables',
+    tab: 'Variables',
+    name: 'Variables',
+    tagline: 'Named containers that store data values in memory, allowing your program to remember and reference information.',
+    points: [
+      { n: 1, text: '<strong>let</strong> declares a reassignable variable — balance can change.' },
+      { n: 2, text: '<strong>const</strong> declares a fixed value — like account ID.' },
+      { n: 3, text: 'Variables hold the current state of the ATM system.' },
+    ],
+    code: `<span class="cmt">// ATM Variable Declarations</span>\n<span class="kw">let</span> <span class="var">balance</span>    = <span class="num">50000</span>;     <span class="cmt">// mutable — changes</span>\n<span class="kw">let</span> <span class="var">accountId</span>  = <span class="str">"NB-2025-7731"</span>;\n<span class="kw">let</span> <span class="var">isActive</span>   = <span class="bool">true</span>;\n<span class="kw">let</span> <span class="var">transactions</span> = [];    <span class="cmt">// array type</span>\n\n<span class="cmt">// Reassignment</span>\n<span class="var">balance</span> = <span class="num">60000</span>;  <span class="cmt">// after deposit</span>`,
+    cardIcon: '📦',
+    cardDesc: 'Store and label data: balance, accountId, transactions.',
+    tagLabel: 'let / const', tagColor: 'cyan',
+  },
+  {
+    id: 'datatypes',
+    tab: 'Data Types',
+    name: 'Data Types',
+    tagline: 'JavaScript has several built-in data types. Knowing which type to use prevents bugs and makes your ATM logic precise.',
+    points: [
+      { n: 1, text: '<strong>Number</strong> — balance, deposit amounts (₹50,000)' },
+      { n: 2, text: '<strong>String</strong> — account ID, cardholder name' },
+      { n: 3, text: '<strong>Boolean</strong> — isActive, sufficientFunds (true/false)' },
+      { n: 4, text: '<strong>Array</strong> — list of all transactions' },
+    ],
+    code: `<span class="cmt">// Number — for money calculations</span>\n<span class="kw">let</span> <span class="var">balance</span> = <span class="num">50000</span>;\n\n<span class="cmt">// String — for text data</span>\n<span class="kw">let</span> <span class="var">name</span> = <span class="str">"Rajkumar"</span>;\n\n<span class="cmt">// Boolean — for yes/no decisions</span>\n<span class="kw">let</span> <span class="var">hasFunds</span> = <span class="bool">true</span>;\n\n<span class="cmt">// Array — ordered list of transactions</span>\n<span class="kw">let</span> <span class="var">history</span> = [<span class="str">"Dep ₹5000"</span>, <span class="str">"Wit ₹2000"</span>];`,
+    cardIcon: '🗂️',
+    cardDesc: 'Number, String, Boolean, Array — the building blocks.',
+    tagLabel: 'typeof', tagColor: 'violet',
+  },
+  {
+    id: 'io',
+    tab: 'I / O',
+    name: 'Input / Output',
+    tagline: 'Programs receive data (Input) and produce results (Output). In this ATM, input is the amount you type; output is the updated balance.',
+    points: [
+      { n: 1, text: '<strong>Input</strong> — user types an amount in the text field.' },
+      { n: 2, text: '<strong>Processing</strong> — arithmetic is applied to balance.' },
+      { n: 3, text: '<strong>Output</strong> — updated balance is rendered in the UI.' },
+    ],
+    code: `<span class="cmt">// INPUT — read from the DOM</span>\n<span class="kw">let</span> <span class="var">input</span> = <span class="fn">parseFloat</span>(\n  <span class="var">document</span>.<span class="fn">getElementById</span>(<span class="str">"depositInput"</span>).value\n);\n\n<span class="cmt">// PROCESSING</span>\n<span class="var">balance</span> <span class="op">+=</span> <span class="var">input</span>;\n\n<span class="cmt">// OUTPUT — write to DOM</span>\n<span class="var">balanceEl</span>.textContent = <span class="str">"₹"</span> <span class="op">+</span> <span class="var">balance</span>;`,
+    cardIcon: '↔️',
+    cardDesc: 'Receive user amounts (input) → process → display (output).',
+    tagLabel: 'I/O', tagColor: 'lime',
+  },
+  {
+    id: 'arithmetic',
+    tab: 'Arithmetic',
+    name: 'Arithmetic Operators',
+    tagline: 'Mathematical symbols that perform calculations. The ATM uses +, −, and = to update balances every transaction.',
+    points: [
+      { n: 1, text: '<strong>+</strong> addition — balance += deposit amount' },
+      { n: 2, text: '<strong>−</strong> subtraction — balance −= withdrawal amount' },
+      { n: 3, text: '<strong>+=</strong> compound assignment — shorthand for balance = balance + x' },
+    ],
+    code: `<span class="kw">let</span> <span class="var">balance</span> = <span class="num">50000</span>;\n<span class="kw">let</span> <span class="var">deposit</span> = <span class="num">5000</span>;\n<span class="kw">let</span> <span class="var">withdraw</span> = <span class="num">2000</span>;\n\n<span class="cmt">// Addition (+)</span>\n<span class="var">balance</span> <span class="op">+=</span> <span class="var">deposit</span>;   <span class="cmt">// 50000 + 5000 = 55000</span>\n\n<span class="cmt">// Subtraction (−)</span>\n<span class="var">balance</span> <span class="op">-=</span> <span class="var">withdraw</span>; <span class="cmt">// 55000 − 2000 = 53000</span>\n\n<span class="cmt">// Net change</span>\n<span class="kw">let</span> <span class="var">net</span> = <span class="var">deposit</span> <span class="op">-</span> <span class="var">withdraw</span>; <span class="cmt">// 3000</span>`,
+    cardIcon: '➕',
+    cardDesc: 'Add deposits, subtract withdrawals, track net change.',
+    tagLabel: '+ − * /', tagColor: 'gold',
+  },
+  {
+    id: 'comparison',
+    tab: 'Comparison',
+    name: 'Comparison Operators',
+    tagline: 'Operators that compare two values and return true or false. The ATM uses these to validate every transaction.',
+    points: [
+      { n: 1, text: '<strong>&gt;</strong> — is withdrawal amount greater than balance?' },
+      { n: 2, text: '<strong>&lt;=</strong> — is amount ≤ balance? (funds sufficient)' },
+      { n: 3, text: '<strong>===</strong> — strict equality for transaction type checks' },
+    ],
+    code: `<span class="kw">let</span> <span class="var">balance</span>  = <span class="num">50000</span>;\n<span class="kw">let</span> <span class="var">withdraw</span> = <span class="num">60000</span>;\n\n<span class="cmt">// Greater-than check</span>\n<span class="var">withdraw</span> <span class="op">></span> <span class="var">balance</span>;   <span class="cmt">// 60000 > 50000 → true</span>\n\n<span class="cmt">// Less-than-or-equal check</span>\n<span class="var">withdraw</span> <span class="op"><=</span> <span class="var">balance</span>;  <span class="cmt">// 60000 <= 50000 → false</span>\n\n<span class="cmt">// Strict equality</span>\n<span class="kw">let</span> <span class="var">type</span> = <span class="str">"deposit"</span>;\n<span class="var">type</span> <span class="op">===</span> <span class="str">"deposit"</span>;     <span class="cmt">// → true</span>`,
+    cardIcon: '⚖️',
+    cardDesc: 'Compare amount vs balance before every transaction.',
+    tagLabel: '> < === !==', tagColor: 'pink',
+  },
+  {
+    id: 'logical',
+    tab: 'Logical',
+    name: 'Logical Operators',
+    tagline: 'Combine multiple conditions to create more powerful rules. && means both must be true; || means at least one must be true.',
+    points: [
+      { n: 1, text: '<strong>&&</strong> (AND) — amount > 0 AND amount <= balance' },
+      { n: 2, text: '<strong>||</strong> (OR) — show error if invalid OR insufficient' },
+      { n: 3, text: '<strong>!</strong> (NOT) — !isActive blocks all transactions' },
+    ],
+    code: `<span class="kw">let</span> <span class="var">amount</span>  = <span class="num">5000</span>;\n<span class="kw">let</span> <span class="var">balance</span> = <span class="num">50000</span>;\n<span class="kw">let</span> <span class="var">isActive</span> = <span class="bool">true</span>;\n\n<span class="cmt">// AND (&&) — all conditions must pass</span>\n<span class="kw">if</span> (<span class="var">amount</span> <span class="op">></span> <span class="num">0</span> <span class="op">&&</span> <span class="var">amount</span> <span class="op"><=</span> <span class="var">balance</span> <span class="op">&&</span> <span class="var">isActive</span>) {\n  <span class="cmt">// ✅ all true → proceed</span>\n}\n\n<span class="cmt">// OR (||) — any condition triggers error</span>\n<span class="kw">if</span> (<span class="var">amount</span> <span class="op"><=</span> <span class="num">0</span> <span class="op">||</span> !<span class="var">isActive</span>) {\n  <span class="cmt">// ❌ blocked</span>\n}`,
+    cardIcon: '🔗',
+    cardDesc: 'Combine rules: amount > 0 AND funds sufficient.',
+    tagLabel: '&& || !', tagColor: 'green',
+  },
+  {
+    id: 'conditional',
+    tab: 'Conditional',
+    name: 'Conditional Statements',
+    tagline: 'if/else blocks are the decision engine of every ATM. They direct the program down the correct path based on the current state.',
+    points: [
+      { n: 1, text: '<strong>if</strong> — execute only when condition is true' },
+      { n: 2, text: '<strong>else if</strong> — check secondary conditions' },
+      { n: 3, text: '<strong>else</strong> — fallback path when all checks fail' },
+    ],
+    code: `<span class="kw">function</span> <span class="fn">withdraw</span>(<span class="var">amount</span>) {\n  <span class="cmt">// Step 1: validate input</span>\n  <span class="kw">if</span> (<span class="var">amount</span> <span class="op"><=</span> <span class="num">0</span>) {\n    <span class="kw">return</span> <span class="fn">error</span>(<span class="str">"Invalid amount"</span>);\n  }\n\n  <span class="cmt">// Step 2: check funds</span>\n  <span class="kw">else if</span> (<span class="var">amount</span> <span class="op">></span> <span class="var">balance</span>) {\n    <span class="kw">return</span> <span class="fn">error</span>(<span class="str">"Insufficient funds"</span>);\n  }\n\n  <span class="cmt">// Step 3: all clear — process</span>\n  <span class="kw">else</span> {\n    <span class="var">balance</span> <span class="op">-=</span> <span class="var">amount</span>;\n    <span class="kw">return</span> <span class="fn">success</span>();\n  }\n}`,
+    cardIcon: '🔀',
+    cardDesc: 'if / else if / else — ATM\'s decision flowchart.',
+    tagLabel: 'if / else', tagColor: 'red',
+  },
+];
+
+const colorMap = {
+  cyan:   { tag: 'rgba(0,212,255,0.12)',  border: 'rgba(0,212,255,0.3)',  text: '#00d4ff' },
+  violet: { tag: 'rgba(123,94,248,0.12)', border: 'rgba(123,94,248,0.3)', text: '#7b5ef8' },
+  lime:   { tag: 'rgba(170,255,0,0.1)',   border: 'rgba(170,255,0,0.3)',  text: '#aaff00' },
+  gold:   { tag: 'rgba(255,215,0,0.1)',   border: 'rgba(255,215,0,0.3)',  text: '#ffd700' },
+  pink:   { tag: 'rgba(255,61,204,0.1)',  border: 'rgba(255,61,204,0.3)', text: '#ff3dcc' },
+  green:  { tag: 'rgba(46,204,113,0.1)',  border: 'rgba(46,204,113,0.3)', text: '#2ecc71' },
+  red:    { tag: 'rgba(255,71,87,0.1)',   border: 'rgba(255,71,87,0.3)',  text: '#ff4757' },
+};
+
+/* ============================================================
+   BUILD CONCEPT TABS & CARDS
+   ============================================================ */
+function buildConceptTabs() {
+  const tabsEl = document.getElementById('conceptTabs');
+  tabsEl.innerHTML = concepts.map((c, i) =>
+    `<div class="concept-tab${i===0?' active':''}" onclick="showConcept(${i}, this)">${c.tab}</div>`
+  ).join('');
+}
+
+function showConcept(idx, tabEl) {
+  const c   = concepts[idx];
+  const col = colorMap[c.tagColor];
+  document.querySelectorAll('.concept-tab').forEach(t => t.classList.remove('active'));
+  if (tabEl) tabEl.classList.add('active');
+
+  document.getElementById('explainerLeft').innerHTML = `
+    <div class="concept-name">${c.name}</div>
+    <div class="concept-tagline">${c.tagline}</div>
+    <div class="concept-points">
+      ${c.points.map(p => `
+        <div class="concept-point">
+          <div class="point-dot" style="background:linear-gradient(135deg,${col.text},${col.border})">${p.n}</div>
+          <div class="point-text">${p.text}</div>
+        </div>
+      `).join('')}
+    </div>
+  `;
+
+  document.getElementById('explainerRight').innerHTML = `
+    <div class="code-block-header">
+      <div class="code-lang">javascript · ${c.name}</div>
+      <div class="code-dots">
+        <div class="code-dot dot-r"></div>
+        <div class="code-dot dot-y"></div>
+        <div class="code-dot dot-g"></div>
+      </div>
+    </div>
+    <div class="code-block">${c.code}</div>
+  `;
+}
+
+function buildConceptCards() {
+  const grid = document.getElementById('conceptsGrid');
+  grid.innerHTML = concepts.map((c, i) => {
+    const col = colorMap[c.tagColor];
+    return `
+      <div class="concept-card" onclick="showConcept(${i}, document.querySelectorAll('.concept-tab')[${i}])"
+           style="--card-accent: linear-gradient(135deg, ${col.tag.replace('0.12','0.06')}, transparent);">
+        <div class="concept-card-icon">${c.cardIcon}</div>
+        <div class="concept-card-title">${c.name}</div>
+        <div class="concept-card-desc">${c.cardDesc}</div>
+        <div class="concept-tag" style="background:${col.tag}; border-color:${col.border}; color:${col.text}">${c.tagLabel}</div>
+      </div>
+    `;
+  }).join('');
+}
+
+/* ============================================================
+   3D CARD PARALLAX
+   ============================================================ */
+function initCard3D() {
+  const card  = document.getElementById('atmCard');
+  const stage = card.parentElement;
+  stage.addEventListener('mousemove', e => {
+    const r = stage.getBoundingClientRect();
+    const x = (e.clientX - r.left) / r.width  - 0.5;
+    const y = (e.clientY - r.top)  / r.height - 0.5;
+    card.style.animation = 'none';
+    card.style.transform = `rotateY(${x * 18}deg) rotateX(${-y * 14}deg) translateZ(10px)`;
+  });
+  stage.addEventListener('mouseleave', () => {
+    card.style.animation = '';
+    card.style.transform = '';
+  });
+}
+
+/* ============================================================
+   INIT
+   ============================================================ */
+buildConceptTabs();
+showConcept(0, null);
+buildConceptCards();
+initCard3D();
+switchView('balance', document.querySelector('.action-btn'));
+</script>
+</body>
+</html>
